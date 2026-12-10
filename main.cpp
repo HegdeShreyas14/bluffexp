@@ -18,6 +18,16 @@ bool face_bet(const std::string& hist){
     return !hist.empty() && hist.back() == 'b';
 }
 
+bool check_legality(const std::string& history , char move){
+    if(face_bet(history)){
+        return move == 'c' || move == 'f';
+    }
+    else{
+        return move == 'k'|| move == 'b';
+    }
+}
+
+
 class CallBot : public Bot{
     public:
         char act(const GameView& view) override {
@@ -70,22 +80,19 @@ int play_hand(Bot& bot1, Bot& bot2, int p1, int p2){
     char move;
 
     while(!is_over(hist)){
-        if(hist.size() % 2 == 0){
-            move = bot1.act({p1,hist});
-            hist += move;
+        bool p1_turn = (hist.size()%2 == 0);
+        if(p1_turn) move = bot1.act({p1,hist});
+        else move = bot2.act({p2,hist});
+
+        if(!check_legality(hist , move)){
+            if(p1_turn) return -1;
+            else return 1;
         }
-        else{
-            move = bot2.act({p2,hist});
-            hist += move;
-        }
+        hist += move;
     }
     return payoff(hist, p1, p2);
 }
 
-bool check_legality(std::string& history , char move){
-    if(move == 'f') return false;
-    else
-}
 
 char card_name(int card){
     if(card == 0) return 'J';
@@ -100,6 +107,9 @@ int main(){
     int p1_win = 0,p2_win = 0;
     CallBot caller;
     KingBot king;
+    IllegalBot bad;
+    std::cout<<play_hand(bad, caller, 2, 0)<<"\n";   // -1
+    std::cout<<play_hand(caller, bad, 0, 2)<<"\n";   //  1
     std::cout<<play_hand(king, caller, 2, 0)<<"\n";   // 2:  bet, call
     std::cout<<play_hand(king, caller, 0, 2)<<"\n";   // -1: check, check
     std::cout<<play_hand(caller, king, 0, 2)<<"\n";   // -2: check, bet, call
