@@ -36,7 +36,7 @@ class CallBot : public Bot{
         }
 };
 
-// this bot only makes illegal moves , made to test the check_legality function written below
+// this bot only makes illegal moves , made to test the check_legality function written above
 class IllegalBot: public Bot{
     public:
         char act(const GameView& view) override{
@@ -100,30 +100,27 @@ char card_name(int card){
     else return 'K';
 }
 
+double arena(Bot& a , Bot& b , int rounds , std::mt19937& rng){
+    std::vector<int> deck = {0,1,2};
+    long long a_tot = 0;
+    for(int i = 0;i <  rounds;i ++){
+        std::shuffle(deck.begin() , deck.end() , rng);
+        int c1 = deck[0] , c2 = deck[1];
+
+        a_tot += play_hand(a , b, c1, c2);
+        a_tot -= play_hand(b , a, c1, c2);
+    }
+    return (double) a_tot/(2.0* rounds);
+}
+
 int main(){
     std::mt19937 rng(42);
-    int rounds = 1e6;
-    std::vector<int> deck = {0,1,2};   // only J,Q,K for Kuhn's variation of poker
-    int p1_win = 0,p2_win = 0;
     CallBot caller;
     KingBot king;
     IllegalBot bad;
-    std::cout<<play_hand(bad, caller, 2, 0)<<"\n";   // -1
-    std::cout<<play_hand(caller, bad, 0, 2)<<"\n";   //  1
-    std::cout<<play_hand(king, caller, 2, 0)<<"\n";   // 2:  bet, call
-    std::cout<<play_hand(king, caller, 0, 2)<<"\n";   // -1: check, check
-    std::cout<<play_hand(caller, king, 0, 2)<<"\n";   // -2: check, bet, call
-    for(int i =0;i < rounds;i ++){
-    std::shuffle(deck.begin() , deck.end() , rng);
 
-    int p1 = deck[0];
-    int p2 = deck[1];
-    if(p1 >p2) p1_win++;
-    else p2_win++;
-    }
-    if(p1_win > p2_win) std::cout<<"Player 1 wins with  score "<<p1_win<<"\n";
-    else std::cout<<"Player 2 wins with  score"<<p2_win<<"\n";
-
-
+    std::cout<<"KingBot vs CallBot:    "<<arena(king, caller, 100000, rng)<<"\n";
+    std::cout<<"IllegalBot vs CallBot: "<<arena(bad, caller, 100000, rng)<<"\n";
+    std::cout<<"KingBot vs KingBot:    "<<arena(king, king, 100000, rng)<<"\n";
     return 0;
 }
